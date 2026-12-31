@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · SchemaGuard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+{% block breadcrumb %}Workspace / Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Schema Reliability Dashboard</h1>
+    <p class="page-subtitle">Cross-project overview of tracked schemas, risk scores, and recent migration analyses.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('upload.upload_schema') }}" class="btn btn-sm sg-btn-secondary">Upload Schema</a>
+    <a href="{{ url_for('comparisons.compare_schemas') }}" class="btn btn-sm btn-primary">New Comparison</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-accent">
+    <span class="kpi-label">Schemas Analyzed</span>
+    <span class="kpi-value">{{ metrics.total_schemas }}</span>
+    <span class="kpi-meta">Across {{ metrics.total_projects }} database project(s)</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Total Comparisons</span>
+    <span class="kpi-value">{{ metrics.total_comparisons }}</span>
+    <span class="kpi-meta">Saved structural &amp; risk diffs</span>
+  </div>
+  <div class="kpi-card kpi-alert">
+    <span class="kpi-label">High / Critical Risks</span>
+    <span class="kpi-value" style="color: var(--sg-high);">{{ metrics.high_risk_changes }}</span>
+    <span class="kpi-meta">Comparisons requiring mitigation</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Tables Tracked</span>
+    <span class="kpi-value">{{ metrics.tables_tracked }}</span>
+    <span class="kpi-meta">Normalized table definitions</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Columns Tracked</span>
+    <span class="kpi-value">{{ metrics.columns_tracked }}</span>
+    <span class="kpi-meta">Data types &amp; nullability monitored</span>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Risk Tier Distribution</h2></div>
+      <div class="sg-card-body"><div class="chart-box"><canvas id="riskDistributionChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Change Categories</h2></div>
+      <div class="sg-card-body"><div class="chart-box"><canvas id="changeBreakdownChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Recent Risk Scores (0–100)</h2></div>
+      <div class="sg-card-body"><div class="chart-box"><canvas id="recentScoresChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="sg-card">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">Recent Comparison History</h2>
+        <a href="{{ url_for('history.comparison_history') }}" class="small fw-semibold">View all →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="sg-table">
+          <thead>
+            <tr>
+              <th>Comparison</th>
+              <th>Versions</th>
+              <th>Changes</th>
+              <th>Risk</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for comp in recent_comparisons %}
+            <tr>
+              <td class="fw-semibold">{{ comp.comparison_title }}</td>
+              <td class="mono small">{{ comp.base_version }} → {{ comp.target_version }}</td>
+              <td class="tabular-nums">{{ comp.total_changes }}</td>
+              <td><span class="sg-badge sg-badge-{{ comp.risk_level|lower }}">{{ comp.risk_level }} ({{ comp.overall_risk_score }})</span></td>
+              <td class="small text-muted">{{ comp.created_at|fmt_date }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('comparisons.comparison_results', comparison_id=comp.id) }}" class="btn btn-sm sg-btn-secondary">Open</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No comparisons found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sg-card">
+      <div class="sg-card-header"><h2 class="sg-card-title">High-Risk Flagged Diffs</h2></div>
+      <div class="sg-card-body">
+        {% for alert in high_risk_alerts %}
+        <div class="pb-2 mb-2 border-bottom">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="sg-badge sg-badge-{{ alert.risk_level|lower }}">{{ alert.risk_level }} · {{ alert.overall_risk_score }}</span>
+            <span class="small text-muted">{{ alert.dialect|upper }}</span>
+          </div>
+          <a href="{{ url_for('risk.risk_analysis', comparison_id=alert.id) }}" class="fw-semibold small d-block">{{ alert.comparison_title }}</a>
+          <div class="small text-muted">
+            {{ alert.deleted_columns_count }} dropped cols · {{ alert.modified_columns_count }} modified · {{ alert.deleted_tables_count }} dropped tables
+          </div>
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">No high or critical risk migrations recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

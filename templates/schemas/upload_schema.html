@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Upload Schema · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/schemas.css') }}">{% endblock %}
+{% block breadcrumb %}Schemas / Upload Version{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Upload &amp; Parse Schema Snapshot</h1>
+    <p class="page-subtitle">Submit a <code>.sql</code>, <code>.json</code>, <code>.csv</code>, or read-only <code>.db</code>/<code>.sqlite</code> file, or paste DDL directly.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="sg-card">
+      <div class="sg-card-body">
+        <form method="POST" enctype="multipart/form-data">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="projectSelect" class="form-label small fw-semibold">Target Project</label>
+              <select id="projectSelect" name="project_id" class="form-select" required>
+                <option value="">Choose a project...</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}" {% if selected_project_id == p.id %}selected{% endif %}>{{ p.name }} ({{ p.default_dialect|upper }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="versionLabelInput" class="form-label small fw-semibold">Version Label</label>
+              <input type="text" id="versionLabelInput" name="version_label" class="form-control mono" required placeholder="e.g., v1.0, v2.1-rc, 2026-12">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="sourceFormatSelect" class="form-label small fw-semibold">Input Format</label>
+              <select id="sourceFormatSelect" name="source_format" class="form-select">
+                <option value="sql" selected>SQL DDL (.sql)</option>
+                <option value="json">JSON Schema Definition (.json)</option>
+                <option value="csv">CSV Schema Table (.csv)</option>
+                <option value="database">SQLite DB Metadata Inspection (.db/.sqlite)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="dialectSelect" class="form-label small fw-semibold">SQL Dialect</label>
+              <select id="dialectSelect" name="dialect" class="form-select">
+                {% for d in dialects %}
+                <option value="{{ d }}">{{ dialect_labels.get(d, d|upper) }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Upload Schema File (Max 5 MB)</label>
+            <div class="upload-dropzone" id="schemaDropzone">
+              <div class="fw-semibold small mb-1">Drop <code>.sql</code>, <code>.json</code>, <code>.csv</code>, or <code>.db</code> file here or click to browse</div>
+              <div class="small text-muted">Uploaded SQL is parsed statically via SQLGlot and never executed against any database.</div>
+              <div id="selectedFileName" class="sg-badge sg-badge-low mt-2 d-none"></div>
+              <input type="file" id="schemaFileInput" name="schema_file" class="d-none" accept=".sql,.json,.csv,.db,.sqlite,.sqlite3">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="rawSchemaTextarea" class="form-label small fw-semibold mb-0">Or Paste Schema Content Directly</label>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm sg-btn-secondary py-0 px-2" data-sample-kind="sql">Sample SQL</button>
+                <button type="button" class="btn btn-sm sg-btn-secondary py-0 px-2" data-sample-kind="json">Sample JSON</button>
+                <button type="button" class="btn btn-sm sg-btn-secondary py-0 px-2" data-sample-kind="csv">Sample CSV</button>
+              </div>
+            </div>
+            <textarea id="rawSchemaTextarea" name="raw_content" rows="10" class="form-control mono small" placeholder="CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, ...);"></textarea>
+          </div>
+
+          <div class="mb-4">
+            <label for="notesInput" class="form-label small fw-semibold">Release / Migration Notes</label>
+            <input type="text" id="notesInput" name="notes" class="form-control" placeholder="Optional context about this schema revision">
+          </div>
+
+          <button type="submit" class="btn btn-primary">Parse &amp; Register Schema</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sg-card mb-3">
+      <div class="sg-card-header"><h2 class="sg-card-title">Supported Schema Formats</h2></div>
+      <div class="sg-card-body small">
+        <p class="mb-2"><strong>SQL (.sql):</strong> Parsed safely using SQLGlot across PostgreSQL, SQLite, MySQL, T-SQL, and ANSI SQL.</p>
+        <p class="mb-2"><strong>JSON (.json):</strong> Structured table/column/foreign_key dictionaries or arrays.</p>
+        <p class="mb-2"><strong>CSV (.csv):</strong> Tabular rows parsed via Pandas (<code>table_name, column_name, data_type, is_nullable, is_primary_key, ...</code>).</p>
+        <p class="mb-0"><strong>SQLite (.db / .sqlite):</strong> Read-only inspection via SQLAlchemy Inspector without mutating the file.</p>
+      </div>
+    </div>
+    <div class="sg-disclaimer">
+      <strong>Security Guardrail:</strong> SchemaGuard strictly analyzes schema syntax and structure. Submitted DDL statements are never executed against SchemaGuard's internal SQLite database.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Added Columns · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}">{{ comparison.comparison_title }}</a> / Added Columns{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Added Columns ({{ diff.added_columns|length }})</h1>
+    <p class="page-subtitle">{{ comparison.base_version }} → {{ comparison.target_version }}</p>
+  </div>
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Summary</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Nullable</th><th>Default</th><th>Severity</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for c in diff.added_columns %}
+        <tr>
+          <td class="mono fw-semibold">{{ c.table_name }}</td>
+          <td class="mono">{{ c.column_name }}</td>
+          <td class="mono small">{{ c.raw_type }}</td>
+          <td>{{ 'NULL' if c.nullable else 'NOT NULL' }}</td>
+          <td class="mono small">{{ c.default_value or 'NONE' }}</td>
+          <td><span class="sg-badge sg-badge-{{ c.severity|lower }}">{{ c.severity }}</span></td>
+          <td class="small">{{ c.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No columns were added on existing tables.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

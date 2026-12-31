@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Projects · SchemaGuard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+{% endblock %}
+{% block breadcrumb %}Workspace / Projects{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Database Projects</h1>
+    <p class="page-subtitle">Organize schema snapshots, version histories, and migration reviews by service.</p>
+  </div>
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">+ Create Project</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-body py-2 px-3">
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Filter by project name, team, or description...">
+      </div>
+      <div class="col-md-3">
+        <select name="dialect" class="form-select form-select-sm">
+          <option value="">All Dialects</option>
+          {% for d in dialects %}
+          <option value="{{ d }}" {% if dialect_filter == d %}selected{% endif %}>{{ dialect_labels.get(d, d|upper) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm sg-btn-secondary">Filter</button>
+        <a href="{{ url_for('projects.list_projects') }}" class="btn btn-sm btn-link text-muted">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if projects %}
+<div class="row g-3">
+  {% for p in projects %}
+  <div class="col-md-6 col-xl-4">
+    <div class="project-card">
+      <div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="sg-badge sg-badge-neutral">{{ dialect_labels.get(p.default_dialect, p.default_dialect|upper) }}</span>
+          <span class="sg-badge sg-badge-dark">{{ p.environment|upper }}</span>
+        </div>
+        <h2 class="h6 fw-bold mb-1">
+          <a href="{{ url_for('projects.project_details', project_id=p.id) }}" class="text-dark">{{ p.name }}</a>
+        </h2>
+        <p class="small text-muted mb-3">{{ p.description or "No project description provided." }}</p>
+      </div>
+      <div>
+        <div class="d-flex justify-content-between small text-muted border-top pt-2 mb-3 tabular-nums">
+          <span><strong>{{ p.schema_count }}</strong> schema versions</span>
+          <span><strong>{{ p.comparison_count }}</strong> comparisons</span>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('projects.project_details', project_id=p.id) }}" class="btn btn-sm sg-btn-secondary flex-fill">Open Project</a>
+          <a href="{{ url_for('upload.upload_schema', project_id=p.id) }}" class="btn btn-sm btn-primary">+ Schema</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="sg-empty-state">
+  <h2 class="h6 fw-bold">No matching projects</h2>
+  <p class="small text-muted mb-3">Create a project to start tracking database schema versions and migration risks.</p>
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary btn-sm">Create First Project</a>
+</div>
+{% endif %}
+{% endblock %}

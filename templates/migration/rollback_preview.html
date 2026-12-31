@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Rollback Preview · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/migration.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id) }}">Migration</a> / Rollback Plan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Rollback Feasibility &amp; Reverse SQL</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title }}</p>
+  </div>
+  <a href="{{ url_for('migration.download_migration', comparison_id=comparison.id, kind='rollback', dialect=preview.dialect) }}" class="btn btn-sm btn-primary">Download Rollback .SQL</a>
+</div>
+
+<div class="sg-subnav">
+  <a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id, dialect=preview.dialect) }}">Execution Plan</a>
+  <a href="{{ url_for('migration.migration_preview', comparison_id=comparison.id, dialect=preview.dialect) }}">Side-by-Side Preview</a>
+  <a href="{{ url_for('migration.generated_migration', comparison_id=comparison.id, dialect=preview.dialect) }}">Forward SQL</a>
+  <a href="{{ url_for('migration.rollback_preview', comparison_id=comparison.id, dialect=preview.dialect) }}" class="active">Rollback Plan</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header">
+    <h2 class="sg-card-title">Reversibility Assessment</h2>
+    <span class="sg-badge {{ 'sg-badge-critical' if 'NON_REVERSIBLE' in preview.rollback_analysis.feasibility else ('sg-badge-medium' if 'PARTIALLY' in preview.rollback_analysis.feasibility else 'sg-badge-low') }}">
+      {{ preview.rollback_analysis.feasibility }}
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table.Element</th><th>Reversibility</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for note in preview.rollback_analysis.notes %}
+        <tr>
+          <td class="mono fw-semibold">{{ note.table_name }}.{{ note.element }}</td>
+          <td><span class="sg-badge {{ 'sg-badge-critical' if 'IRREVERSIBLE' in note.status else ('sg-badge-medium' if 'CONDITIONAL' in note.status else 'sg-badge-low') }}">{{ note.status }}</span></td>
+          <td class="small">{{ note.detail }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-center text-muted py-4">No rollback caveats recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sql-pane-header">
+  <span class="mono fw-semibold">rollback_{{ comparison.id }}_{{ preview.dialect }}.sql</span>
+  <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-copy-target="generatedRollbackSql">Copy SQL</button>
+</div>
+<pre id="generatedRollbackSql" class="sg-code-block">{{ preview.rollback_sql }}</pre>
+{% endblock %}

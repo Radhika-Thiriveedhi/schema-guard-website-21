@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Exports · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">{% endblock %}
+{% block breadcrumb %}Reports / PDF &amp; Data Exports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Migration Risk Reports &amp; Exports</h1>
+    <p class="page-subtitle">Generate ReportLab PDF audit documents or export comparison matrices in CSV / JSON.</p>
+  </div>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Generate New Report From Comparison</h2></div>
+  <div class="sg-card-body">
+    <div class="table-responsive">
+      <table class="sg-table">
+        <thead><tr><th>Comparison</th><th>Risk</th><th>Changes</th><th>Exports</th></tr></thead>
+        <tbody>
+          {% for c in comparisons %}
+          <tr>
+            <td class="fw-semibold">{{ c.comparison_title }} <span class="mono small text-muted">({{ c.base_version }} → {{ c.target_version }})</span></td>
+            <td><span class="sg-badge sg-badge-{{ c.risk_level|lower }}">{{ c.risk_level }} · {{ c.overall_risk_score }}</span></td>
+            <td class="tabular-nums">{{ c.total_changes }}</td>
+            <td class="d-flex flex-wrap gap-2">
+              <form method="POST" action="{{ url_for('reports.generate_report', comparison_id=c.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-primary">Generate PDF</button>
+              </form>
+              <a href="{{ url_for('reports.export_comparison', comparison_id=c.id, fmt='csv') }}" class="btn btn-sm sg-btn-secondary">CSV</a>
+              <a href="{{ url_for('reports.export_comparison', comparison_id=c.id, fmt='json') }}" class="btn btn-sm sg-btn-secondary">JSON</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted py-3">Run a comparison first to generate reports.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Generated PDF Reports ({{ reports|length }})</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Report Title</th><th>Project</th><th>Risk</th><th>File</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td class="fw-semibold">{{ r.report_title }}</td>
+          <td>{{ r.project_name }}</td>
+          <td><span class="sg-badge sg-badge-{{ r.risk_level|lower }}">{{ r.risk_level }} ({{ r.overall_risk_score }})</span></td>
+          <td class="mono small">{{ r.file_name }}</td>
+          <td class="small text-muted">{{ r.created_at|fmt_date }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('reports.report_preview', report_id=r.id) }}" class="btn btn-sm sg-btn-secondary">Preview</a>
+            <a href="{{ url_for('reports.download_report', report_id=r.id) }}" class="btn btn-sm btn-primary">Download PDF</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No PDF reports generated yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

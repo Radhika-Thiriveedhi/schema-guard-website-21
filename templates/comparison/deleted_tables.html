@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Deleted Tables · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}">{{ comparison.comparison_title }}</a> / Deleted Tables{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Deleted Tables ({{ diff.deleted_tables|length }})</h1>
+    <p class="page-subtitle">{{ comparison.base_version }} → {{ comparison.target_version }}</p>
+  </div>
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Summary</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Dropped Table</th><th>Columns Lost</th><th>Severity</th><th>Risk Analysis</th></tr></thead>
+      <tbody>
+        {% for t in diff.deleted_tables %}
+        <tr>
+          <td class="mono fw-semibold">{{ t.table_name }}</td>
+          <td class="tabular-nums">{{ t.column_count }}</td>
+          <td><span class="sg-badge sg-badge-critical">{{ t.severity }}</span></td>
+          <td class="small">{{ t.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">No tables were dropped in this version transition.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+/* Migration SQL preview & rollback workbench */
+.sql-pane-header {
+  background-color: #242722;
+  color: #e7e4db;
+  padding: 0.65rem 1rem;
+  border-radius: 8px 8px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  border: 1px solid #2e312b;
+  border-bottom: none;
+}
+
+.sql-pane-header + .sg-code-block {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  max-height: 460px;
+  overflow-y: auto;
+}

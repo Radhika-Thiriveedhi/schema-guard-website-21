@@ -1,0 +1,52 @@
+/* Dashboard metrics & Chart.js panels */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.95rem;
+  margin-bottom: 1.4rem;
+}
+
+.kpi-card {
+  background-color: var(--sg-surface);
+  border: 1px solid var(--sg-border);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sg-ink-muted);
+}
+
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--sg-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-meta {
+  font-size: 0.78rem;
+  color: var(--sg-ink-secondary);
+}
+
+.kpi-card.kpi-alert {
+  border-left: 3px solid var(--sg-high);
+}
+
+.kpi-card.kpi-accent {
+  border-left: 3px solid var(--sg-primary);
+}
+
+.chart-box {
+  position: relative;
+  height: 270px;
+  width: 100%;
+}

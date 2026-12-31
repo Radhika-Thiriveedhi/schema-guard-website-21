@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} · SchemaGuard{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('projects.list_projects') }}">Projects</a> / {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="page-title">{{ project.name }}</h1>
+      <span class="sg-badge sg-badge-neutral">{{ dialect_labels.get(project.default_dialect, project.default_dialect|upper) }}</span>
+      <span class="sg-badge sg-badge-dark">{{ project.environment|upper }}</span>
+    </div>
+    <p class="page-subtitle">{{ project.description or "Owned by " ~ project.owner_team }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('upload.upload_schema', project_id=project.id) }}" class="btn btn-primary">+ Upload Version</a>
+    <form method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}" data-confirm="Delete project '{{ project.name }}' and all its schemas?">
+      <button type="submit" class="btn btn-sm btn-outline-danger">Delete Project</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">Schema Version History</h2>
+        <span class="small text-muted">{{ schemas|length }} version(s)</span>
+      </div>
+      <div class="sg-card-body">
+        {% if evolution %}
+        <div class="version-timeline">
+          {% for s in evolution %}
+          <div class="version-node">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <a href="{{ url_for('schemas.schema_details', schema_id=s.id) }}" class="fw-bold mono">{{ s.version_label }}</a>
+                <span class="sg-badge sg-badge-neutral ms-1">{{ s.source_format|upper }}</span>
+                <span class="sg-badge sg-badge-neutral">{{ s.dialect|upper }}</span>
+              </div>
+              <span class="small text-muted">{{ s.created_at|fmt_date }}</span>
+            </div>
+            <div class="small text-muted mt-1 tabular-nums">
+              {{ s.table_count }} tables · {{ s.column_count }} columns · {{ s.constraint_count }} constraints · {{ s.relationship_count }} FKs
+            </div>
+            {% if s.notes %}<div class="small mt-1">{{ s.notes }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">No schemas registered yet. Upload v1.0 to start tracking changes.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sg-card mb-4">
+      <div class="sg-card-header"><h2 class="sg-card-title">Version Evolution</h2></div>
+      <div class="sg-card-body" style="height: 240px;">
+        <canvas id="projectEvolutionChart" data-evolution='{{ evolution|tojson }}'></canvas>
+      </div>
+    </div>
+
+    {% if schemas|length >= 2 %}
+    <div class="sg-card">
+      <div class="sg-card-header"><h2 class="sg-card-title">Quick Version Comparison</h2></div>
+      <div class="sg-card-body">
+        <form method="POST" action="{{ url_for('comparisons.compare_schemas') }}" class="row g-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Base Version</label>
+            <select name="base_schema_id" class="form-select form-select-sm">
+              {% for s in evolution %}
+              <option value="{{ s.id }}">{{ s.version_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Target Version</label>
+            <select name="target_schema_id" class="form-select form-select-sm">
+              {% for s in evolution %}
+              <option value="{{ s.id }}" {% if loop.last %}selected{% endif %}>{{ s.version_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 mt-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Analyze Migration Risk</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Saved Comparisons in {{ project.name }}</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Diff</th>
+          <th>Changes</th>
+          <th>Risk</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for comp in comparisons %}
+        <tr>
+          <td class="fw-semibold">{{ comp.comparison_title }}</td>
+          <td class="mono small">{{ comp.base_version }} → {{ comp.target_version }}</td>
+          <td class="tabular-nums">{{ comp.total_changes }}</td>
+          <td><span class="sg-badge sg-badge-{{ comp.risk_level|lower }}">{{ comp.risk_level }} · {{ comp.overall_risk_score }}</span></td>
+          <td class="text-end">
+            <a href="{{ url_for('comparisons.comparison_results', comparison_id=comp.id) }}" class="btn btn-sm sg-btn-secondary">View Results</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No comparisons recorded for this project yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/projects.js') }}"></script>
+{% endblock %}

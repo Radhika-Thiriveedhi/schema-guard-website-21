@@ -1,0 +1,69 @@
+{
+  "schema_name": "ecommerce_v2",
+  "dialect": "postgres",
+  "tables": {
+    "categories": {
+      "columns": [
+        {"name": "category_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "category_name", "type": "VARCHAR(80)", "nullable": false, "unique": true},
+        {"name": "description", "type": "TEXT", "nullable": true}
+      ]
+    },
+    "customers": {
+      "columns": [
+        {"name": "customer_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "customer_name", "type": "VARCHAR(100)", "nullable": false},
+        {"name": "status", "type": "VARCHAR(20)", "nullable": false, "default": "'active'"},
+        {"name": "created_at", "type": "TIMESTAMP", "nullable": true, "default": "CURRENT_TIMESTAMP"}
+      ]
+    },
+    "products": {
+      "columns": [
+        {"name": "product_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "category_id", "type": "INTEGER", "nullable": false},
+        {"name": "sku", "type": "VARCHAR(40)", "nullable": false, "unique": true},
+        {"name": "product_name", "type": "VARCHAR(140)", "nullable": false},
+        {"name": "price", "type": "DECIMAL(8,2)", "nullable": false},
+        {"name": "stock_qty", "type": "INTEGER", "nullable": false, "default": "0"}
+      ],
+      "foreign_keys": [
+        {"name": "fk_products_category", "columns": ["category_id"], "references_table": "categories", "references_columns": ["category_id"]}
+      ]
+    },
+    "orders": {
+      "columns": [
+        {"name": "order_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "customer_id", "type": "VARCHAR(100)", "nullable": false},
+        {"name": "total_amount", "type": "DECIMAL(10,2)", "nullable": false},
+        {"name": "order_status", "type": "VARCHAR(30)", "nullable": false, "default": "'pending'"},
+        {"name": "ordered_at", "type": "TIMESTAMP", "nullable": true, "default": "CURRENT_TIMESTAMP"}
+      ]
+    },
+    "order_items": {
+      "columns": [
+        {"name": "order_item_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "order_id", "type": "INTEGER", "nullable": false},
+        {"name": "product_id", "type": "INTEGER", "nullable": false},
+        {"name": "quantity", "type": "INTEGER", "nullable": false},
+        {"name": "unit_price", "type": "DECIMAL(10,2)", "nullable": false},
+        {"name": "discount_pct", "type": "DECIMAL(5,2)", "nullable": false}
+      ],
+      "foreign_keys": [
+        {"name": "fk_items_order", "columns": ["order_id"], "references_table": "orders", "references_columns": ["order_id"], "on_delete": "CASCADE"},
+        {"name": "fk_items_product", "columns": ["product_id"], "references_table": "products", "references_columns": ["product_id"]}
+      ]
+    },
+    "shipping_addresses": {
+      "columns": [
+        {"name": "address_id", "type": "INTEGER", "primary_key": true, "nullable": false},
+        {"name": "customer_id", "type": "INTEGER", "nullable": false},
+        {"name": "street_line", "type": "VARCHAR(200)", "nullable": false},
+        {"name": "city", "type": "VARCHAR(80)", "nullable": false},
+        {"name": "postal_code", "type": "VARCHAR(20)", "nullable": false}
+      ],
+      "foreign_keys": [
+        {"name": "fk_addr_customer", "columns": ["customer_id"], "references_table": "customers", "references_columns": ["customer_id"], "on_delete": "CASCADE"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ comparison.comparison_title }} · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/comparison.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('history.comparison_history') }}">Comparisons</a> / Results{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <h1 class="page-title">{{ comparison.comparison_title }}</h1>
+      <span class="sg-badge sg-badge-{{ comparison.risk_level|lower }}">{{ comparison.risk_level }} · {{ comparison.overall_risk_score }}/100</span>
+      <span class="sg-badge sg-badge-dark">{{ comparison.dialect|upper }}</span>
+    </div>
+    <p class="page-subtitle mono">{{ comparison.base_version }} → {{ comparison.target_version }} · {{ comparison.created_at|fmt_date }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('relationships.relationship_graph', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Impact Graph</a>
+    <a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Migration SQL</a>
+    <form method="POST" action="{{ url_for('reports.generate_report', comparison_id=comparison.id) }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-primary">Generate PDF Report</button>
+    </form>
+  </div>
+</div>
+
+<div class="sg-subnav">
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="active">All Changes ({{ comparison.total_changes }})</a>
+  <a href="{{ url_for('comparisons.added_tables', comparison_id=comparison.id) }}">Added Tables ({{ comparison.added_tables_count }})</a>
+  <a href="{{ url_for('comparisons.deleted_tables', comparison_id=comparison.id) }}">Deleted Tables ({{ comparison.deleted_tables_count }})</a>
+  <a href="{{ url_for('comparisons.added_columns', comparison_id=comparison.id) }}">Added Columns ({{ comparison.added_columns_count }})</a>
+  <a href="{{ url_for('comparisons.deleted_columns', comparison_id=comparison.id) }}">Deleted Columns ({{ comparison.deleted_columns_count }})</a>
+  <a href="{{ url_for('comparisons.modified_columns', comparison_id=comparison.id) }}">Modified Columns ({{ comparison.modified_columns_count }})</a>
+  <a href="{{ url_for('comparisons.constraint_changes', comparison_id=comparison.id) }}">Constraints ({{ comparison.constraint_changes_count }})</a>
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}">Risk Audit</a>
+</div>
+
+<div class="diff-summary-strip tabular-nums">
+  <div class="diff-counter"><div class="small text-muted">Added Tables</div><div class="count-val" style="color: var(--sg-low);">+{{ comparison.added_tables_count }}</div></div>
+  <div class="diff-counter"><div class="small text-muted">Deleted Tables</div><div class="count-val" style="color: var(--sg-critical);">-{{ comparison.deleted_tables_count }}</div></div>
+  <div class="diff-counter"><div class="small text-muted">Added Columns</div><div class="count-val" style="color: var(--sg-low);">+{{ comparison.added_columns_count }}</div></div>
+  <div class="diff-counter"><div class="small text-muted">Deleted Columns</div><div class="count-val" style="color: var(--sg-high);">-{{ comparison.deleted_columns_count }}</div></div>
+  <div class="diff-counter"><div class="small text-muted">Modified Columns</div><div class="count-val" style="color: var(--sg-medium);">~{{ comparison.modified_columns_count }}</div></div>
+  <div class="diff-counter"><div class="small text-muted">Compatibility</div><div class="count-val">{{ 'SAFE' if comparison.backward_compatible else 'BREAKING' }}</div></div>
+</div>
+
+{% if diff.table_matrix %}
+<div class="sg-card mb-4">
+  <div class="sg-card-header">
+    <h2 class="sg-card-title">Per-Table Change Matrix (Pandas Aggregation)</h2>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('reports.export_comparison', comparison_id=comparison.id, fmt='csv') }}" class="btn btn-sm sg-btn-secondary">Export CSV</a>
+      <a href="{{ url_for('reports.export_comparison', comparison_id=comparison.id, fmt='json') }}" class="btn btn-sm sg-btn-secondary">Export JSON</a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>Total Changes</th>
+          <th>Breaking Signals</th>
+          <th>Data Loss Signals</th>
+          <th>Highest Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in diff.table_matrix %}
+        <tr>
+          <td class="mono fw-semibold">{{ row.table_name }}</td>
+          <td class="tabular-nums">{{ row.total_changes }}</td>
+          <td class="tabular-nums">{{ row.breaking_count }}</td>
+          <td class="tabular-nums">{{ row.data_loss_count }}</td>
+          <td><span class="sg-badge sg-badge-{{ row.highest_severity|lower }}">{{ row.highest_severity }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="sg-card mb-3">
+  <div class="sg-card-header"><h2 class="sg-card-title">Granular Schema Diff Inventory</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>Element</th>
+          <th>Change</th>
+          <th>Before → After</th>
+          <th>Severity</th>
+          <th>Impact Explanation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ch in changes %}
+        <tr>
+          <td class="mono fw-semibold">{{ ch.table_name }}</td>
+          <td class="mono">{{ ch.element_name }}</td>
+          <td><span class="sg-badge sg-badge-neutral">{{ ch.change_type }}</span></td>
+          <td>
+            <span class="diff-before">{{ ch.before_value }}</span>
+            <span class="mx-1">→</span>
+            <span class="diff-after">{{ ch.after_value }}</span>
+          </td>
+          <td><span class="sg-badge sg-badge-{{ ch.severity|lower }}">{{ ch.severity }}</span></td>
+          <td class="small">{{ ch.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No structural differences found between these two versions.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sg-disclaimer">
+  {{ risk.disclaimer if risk else "Illustrative static findings. Actual production impact depends on stored data, active queries, and engine lock behavior." }}
+</div>
+{% endblock %}

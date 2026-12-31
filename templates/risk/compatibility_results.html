@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Compatibility Check · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}">Risk Analysis</a> / Compatibility{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Backward Compatibility &amp; Dialect Rules</h1>
+    <p class="page-subtitle">{{ risk.compatibility.summary }}</p>
+  </div>
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Risk Overview</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header">
+    <h2 class="sg-card-title">Application Query Contract Issues ({{ risk.compatibility.issues|length }})</h2>
+    <span class="sg-badge {{ 'sg-badge-low' if risk.compatibility.backward_compatible else 'sg-badge-high' }}">
+      {{ 'BACKWARD COMPATIBLE' if risk.compatibility.backward_compatible else 'BREAKING FOR OLD CLIENTS' }}
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Severity</th><th>Table</th><th>Contract</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for iss in risk.compatibility.issues %}
+        <tr>
+          <td><span class="sg-badge sg-badge-{{ iss.severity|lower }}">{{ iss.severity }}</span></td>
+          <td class="mono fw-semibold">{{ iss.table_name }}</td>
+          <td>{{ iss.contract }}</td>
+          <td class="small">{{ iss.detail }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">Existing SELECT/INSERT/UPDATE application queries appear compatible.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if risk.compatibility.dialect_notes %}
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Engine Dialect Caveats ({{ comparison.dialect|upper }})</h2></div>
+  <div class="sg-card-body">
+    {% for note in risk.compatibility.dialect_notes %}
+    <div class="pb-2 mb-2 border-bottom">
+      <div class="fw-semibold small"><span class="sg-badge sg-badge-{{ note.severity|lower }} me-1">{{ note.severity }}</span> {{ note.title }}</div>
+      <div class="small text-muted mt-1">{{ note.detail }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

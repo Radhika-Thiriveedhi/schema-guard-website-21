@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}SchemaGuard · Pre-Migration Risk &amp; Schema Diff Platform{% endblock %}
+
+{% block content %}
+<div class="sg-card mb-4">
+  <div class="sg-card-body p-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <span class="sg-badge sg-badge-low mb-2">Static DDL Verification · Preview-Only Migrations</span>
+        <h1 class="h3 fw-bold mb-2" style="letter-spacing: -0.02em;">Catch breaking schema changes before migrations touch production.</h1>
+        <p class="text-muted mb-3">
+          SchemaGuard parses SQL, JSON, CSV, and live SQLite metadata into a dialect-aware model,
+          detects column drops, unsafe type narrowing, and broken foreign keys, and previews forward
+          &amp; rollback SQL without executing uploaded DDL.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('comparisons.compare_schemas') }}" class="btn btn-primary">Compare Schema Versions</a>
+          <a href="{{ url_for('upload.upload_schema') }}" class="btn sg-btn-secondary">Upload SQL / JSON / CSV</a>
+          <a href="{{ url_for('dashboard.dashboard') }}" class="btn sg-btn-dark">Open Analytics Dashboard</a>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="p-3 rounded-3" style="background: var(--sg-surface-muted); border: 1px solid var(--sg-border);">
+          <div class="small text-uppercase fw-semibold text-muted mb-2">Active Workspace Snapshot</div>
+          <div class="row g-2 tabular-nums">
+            <div class="col-6">
+              <div class="bg-white p-2 rounded border">
+                <div class="small text-muted">Projects</div>
+                <div class="h5 fw-bold mb-0">{{ stats.projects }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="bg-white p-2 rounded border">
+                <div class="small text-muted">Schema Versions</div>
+                <div class="h5 fw-bold mb-0">{{ stats.schemas }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="bg-white p-2 rounded border">
+                <div class="small text-muted">Tables Tracked</div>
+                <div class="h5 fw-bold mb-0">{{ stats.tables }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="bg-white p-2 rounded border">
+                <div class="small text-muted">High-Risk Diffs</div>
+                <div class="h5 fw-bold mb-0" style="color: var(--sg-high);">{{ stats.high_risk }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">Recent Schema Comparisons</h2>
+        <a href="{{ url_for('history.comparison_history') }}" class="small fw-semibold">Full History →</a>
+      </div>
+      <div class="table-responsive">
+        <table class="sg-table">
+          <thead>
+            <tr>
+              <th>Comparison</th>
+              <th>Dialect</th>
+              <th>Changes</th>
+              <th>Risk</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for comp in recent_comparisons %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ comp.comparison_title }}</div>
+                <div class="small text-muted mono">{{ comp.base_version }} → {{ comp.target_version }}</div>
+              </td>
+              <td><span class="sg-badge sg-badge-neutral">{{ comp.dialect|upper }}</span></td>
+              <td class="tabular-nums">{{ comp.total_changes }}</td>
+              <td>
+                <span class="sg-badge sg-badge-{{ comp.risk_level|lower }}">
+                  {{ comp.risk_level }} · {{ comp.overall_risk_score }}
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('comparisons.comparison_results', comparison_id=comp.id) }}" class="btn btn-sm sg-btn-secondary">Inspect</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No comparisons run yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">Quick What-If Migration Sandbox</h2>
+        <span class="sg-badge sg-badge-neutral">In-Memory</span>
+      </div>
+      <div class="sg-card-body">
+        {% if schemas %}
+        <form id="whatIfSimulatorForm">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1" for="whatIfBaseSchema">Baseline Schema</label>
+            <select id="whatIfBaseSchema" class="form-select form-select-sm">
+              {% for s in schemas %}
+              <option value="{{ s.id }}" {% if s.version_label == 'v1.0' %}selected{% endif %}>{{ s.project_name }} · {{ s.version_label }} ({{ s.dialect|upper }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-1" for="whatIfFormat">Format</label>
+              <select id="whatIfFormat" class="form-select form-select-sm">
+                <option value="sql" selected>SQL DDL</option>
+                <option value="json">JSON Schema</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold mb-1" for="whatIfDialect">Target Dialect</label>
+              <select id="whatIfDialect" class="form-select form-select-sm">
+                <option value="postgres" selected>PostgreSQL</option>
+                <option value="sqlite">SQLite</option>
+                <option value="mysql">MySQL</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1" for="whatIfProposedContent">Proposed Schema SQL / JSON</label>
+            <textarea id="whatIfProposedContent" class="form-control mono small" rows="5" placeholder="CREATE TABLE customers (...);">CREATE TABLE customers (
+  customer_id INTEGER PRIMARY KEY,
+  customer_name VARCHAR(100) NOT NULL
+);
+CREATE TABLE orders (
+  order_id INTEGER PRIMARY KEY,
+  customer_id VARCHAR(100) NOT NULL,
+  total_amount DECIMAL(10,2) NOT NULL
+);</textarea>
+          </div>
+          <button type="submit" id="runWhatIfBtn" class="btn btn-sm btn-primary w-100">Simulate Migration Impact</button>
+        </form>
+        <div id="whatIfResultPanel" class="mt-3 d-none"></div>
+        {% else %}
+        <p class="text-muted small mb-0">Register a schema version first to run instant What-If simulations.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="sg-card h-100"><div class="sg-card-body">
+      <div class="fw-semibold mb-1">1. Structural Diff Engine</div>
+      <p class="small text-muted mb-0">Detects table additions/removals, dropped columns, nullability tightening, type conversions, and constraint edits via SQLGlot AST parsing.</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="sg-card h-100"><div class="sg-card-body">
+      <div class="fw-semibold mb-1">2. Relationship &amp; Blast Radius</div>
+      <p class="small text-muted mb-0">Visualizes foreign key topologies in Cytoscape.js, flags orphaned references, and calculates downstream dependent tables before drops.</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="sg-card h-100"><div class="sg-card-body">
+      <div class="fw-semibold mb-1">3. Safe Migration &amp; Rollback Previews</div>
+      <p class="small text-muted mb-0">Generates dialect-aware ALTER previews, rollback feasibility assessments, and downloadable ReportLab PDF audit reports.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+{% endblock %}

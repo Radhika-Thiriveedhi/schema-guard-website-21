@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Risk Analysis · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/risk.css') }}">{% endblock %}
+{% block breadcrumb %}Risk Engine / Migration Risk Analysis{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Migration Risk Assessment</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title if comparison else "Select a comparison to review breaking changes, data-loss risks, and safety checks." }}</p>
+  </div>
+  {% if comparison %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('recommendations.recommendations_view', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Recommendations</a>
+    <a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id) }}" class="btn btn-sm btn-primary">Migration Preview</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if comparison and risk %}
+<div class="sg-subnav">
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}" class="active">Risk Overview</a>
+  <a href="{{ url_for('risk.breaking_changes', comparison_id=comparison.id) }}">Breaking Changes ({{ risk.breaking_changes_count }})</a>
+  <a href="{{ url_for('risk.data_loss_risks', comparison_id=comparison.id) }}">Data Loss Risks ({{ risk.data_loss_risks_count }})</a>
+  <a href="{{ url_for('risk.compatibility_results', comparison_id=comparison.id) }}">Compatibility ({{ risk.compatibility_issues_count }})</a>
+  <a href="{{ url_for('recommendations.recommendations_view', comparison_id=comparison.id) }}">Recommendations ({{ risk.recommendations|length }})</a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="risk-score-box h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="small text-uppercase fw-semibold text-muted">Calculated Migration Risk</span>
+        <span class="sg-badge sg-badge-{{ risk.risk_level|lower }}">{{ risk.risk_level }}</span>
+      </div>
+      <div class="display-5 fw-bold tabular-nums mb-2">{{ risk.risk_score }}<span class="fs-5 text-muted"> / 100</span></div>
+      <div class="risk-meter-track mb-3">
+        <div class="risk-meter-fill" style="width: {{ risk.risk_score }}%; background-color: var(--sg-{{ risk.risk_level|lower }});"></div>
+      </div>
+      <div class="row g-2 text-center small tabular-nums">
+        <div class="col-4"><div class="p-2 rounded bg-light border"><div class="fw-bold">{{ risk.breaking_changes_count }}</div><div class="text-muted">Breaking</div></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light border"><div class="fw-bold">{{ risk.data_loss_risks_count }}</div><div class="text-muted">Data Loss</div></div></div>
+        <div class="col-4"><div class="p-2 rounded bg-light border"><div class="fw-bold">{{ risk.dependency_impacts_count }}</div><div class="text-muted">Dependencies</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">Pre-Migration Safety Checklist</h2>
+        <span id="checklistProgressText" class="small text-muted"></span>
+      </div>
+      <div class="sg-card-body p-0">
+        {% for item in risk.checklist %}
+        <div class="checklist-item">
+          <input type="checkbox" class="form-check-input mt-1 safety-checklist-toggle" {% if item.checked_default %}checked{% endif %}>
+          <div class="flex-fill">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong class="small">{{ item.title }}</strong>
+              <span class="sg-badge {{ 'sg-badge-critical' if item.status in ('REQUIRED', 'BLOCKER') else ('sg-badge-medium' if item.status in ('ACTION_NEEDED', 'REVIEW') else 'sg-badge-low') }}">{{ item.status }}</span>
+            </div>
+            <div class="small text-muted">{{ item.detail }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if risk.dependency_impacts %}
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Downstream &amp; Referential Dependency Impacts</h2></div>
+  <div class="sg-card-body">
+    {% for dep in risk.dependency_impacts %}
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <span class="sg-badge sg-badge-{{ dep.severity|lower }}">{{ dep.impact_type }}</span>
+      <span class="small">{{ dep.explanation }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="sg-disclaimer">
+  Illustrative static analysis findings. Actual impact depends on existing data, application queries, database engine, and migration lock behavior.
+</div>
+{% else %}
+<div class="sg-empty-state">
+  <h2 class="h6 fw-bold">No comparison selected</h2>
+  <p class="small text-muted mb-3">Compare two schema versions to run risk detection and scoring.</p>
+  <a href="{{ url_for('comparisons.compare_schemas') }}" class="btn btn-primary btn-sm">Compare Schemas</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/risk_analysis.js') }}"></script>
+{% endblock %}

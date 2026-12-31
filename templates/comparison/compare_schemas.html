@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Compare Schemas · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/comparison.css') }}">{% endblock %}
+{% block breadcrumb %}Comparison / Compare Versions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Compare Schema Versions &amp; What-If Simulator</h1>
+    <p class="page-subtitle">Run a saved version-to-version diff or simulate an unpersisted SQL/JSON change immediately.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Saved Version Comparison</h2></div>
+      <div class="sg-card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label for="compareProjectFilter" class="form-label small fw-semibold">Filter Schemas by Project (Optional)</label>
+            <select id="compareProjectFilter" class="form-select">
+              <option value="">All Projects</option>
+              {% for p in projects %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="baseSchemaSelect" class="form-label small fw-semibold">Base Schema (Current / Old Version)</label>
+            <select id="baseSchemaSelect" name="base_schema_id" class="form-select" required>
+              <option value="">Select base schema...</option>
+              {% for s in schemas %}
+              <option value="{{ s.id }}" data-project-id="{{ s.project_id }}" {% if preselect_base == s.id %}selected{% endif %}>
+                {{ s.project_name }} · {{ s.version_label }} ({{ s.table_count }} tables · {{ s.dialect|upper }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="targetSchemaSelect" class="form-label small fw-semibold">Target Schema (Proposed / New Version)</label>
+            <select id="targetSchemaSelect" name="target_schema_id" class="form-select" required>
+              <option value="">Select target schema...</option>
+              {% for s in schemas %}
+              <option value="{{ s.id }}" data-project-id="{{ s.project_id }}" {% if preselect_target == s.id %}selected{% endif %}>
+                {{ s.project_name }} · {{ s.version_label }} ({{ s.table_count }} tables · {{ s.dialect|upper }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-7">
+              <label for="comparisonTitleInput" class="form-label small fw-semibold">Comparison Title (Optional)</label>
+              <input type="text" id="comparisonTitleInput" name="comparison_title" class="form-control" placeholder="Auto-generated from versions">
+            </div>
+            <div class="col-md-5">
+              <label for="compareDialectSelect" class="form-label small fw-semibold">Target Engine Dialect</label>
+              <select id="compareDialectSelect" name="dialect" class="form-select">
+                <option value="">Use Schema Dialect</option>
+                {% for d in dialects %}
+                <option value="{{ d }}">{{ dialect_labels.get(d, d|upper) }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Run Full Comparison &amp; Risk Audit</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <h2 class="sg-card-title">What-If Migration Simulator</h2>
+        <span class="sg-badge sg-badge-neutral">No DB Writes</span>
+      </div>
+      <div class="sg-card-body">
+        <form id="whatIfSimulatorForm">
+          <div class="mb-2">
+            <label for="whatIfBaseSchema" class="form-label small fw-semibold">Baseline Schema Snapshot</label>
+            <select id="whatIfBaseSchema" class="form-select form-select-sm" required>
+              {% for s in schemas %}
+              <option value="{{ s.id }}" {% if s.version_label == 'v1.0' %}selected{% endif %}>{{ s.project_name }} · {{ s.version_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label for="whatIfFormat" class="form-label small fw-semibold">Proposed Input Format</label>
+              <select id="whatIfFormat" class="form-select form-select-sm">
+                <option value="sql" selected>SQL DDL</option>
+                <option value="json">JSON Schema</option>
+                <option value="csv">CSV Schema</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label for="whatIfDialect" class="form-label small fw-semibold">Target Dialect</label>
+              <select id="whatIfDialect" class="form-select form-select-sm">
+                {% for d in dialects %}
+                <option value="{{ d }}" {% if d == 'postgres' %}selected{% endif %}>{{ dialect_labels.get(d, d|upper) }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="whatIfProposedContent" class="form-label small fw-semibold">Proposed Schema Definition</label>
+            <textarea id="whatIfProposedContent" rows="7" class="form-control mono small" placeholder="Paste proposed CREATE TABLE DDL or JSON here...">CREATE TABLE customers (
+  customer_id INTEGER PRIMARY KEY,
+  customer_name VARCHAR(100) NOT NULL
+);
+CREATE TABLE orders (
+  order_id INTEGER PRIMARY KEY,
+  customer_id VARCHAR(100) NOT NULL,
+  total_amount DECIMAL(10,2) NOT NULL
+);</textarea>
+          </div>
+          <button type="submit" id="runWhatIfBtn" class="btn sg-btn-dark w-100">Simulate Migration Impact</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="whatIfResultPanel" class="mt-4 d-none"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+{% endblock %}

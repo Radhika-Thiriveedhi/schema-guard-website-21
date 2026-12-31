@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ schema.version_label }} · {{ schema.project_name }} · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/schemas.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('projects.project_details', project_id=schema.project_id) }}">{{ schema.project_name }}</a> / {{ schema.version_label }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="page-title mono">{{ schema.version_label }}</h1>
+      <span class="sg-badge sg-badge-neutral">{{ schema.source_format|upper }}</span>
+      <span class="sg-badge sg-badge-dark">{{ dialect_labels.get(schema.dialect, schema.dialect|upper) }}</span>
+    </div>
+    <p class="page-subtitle">{{ schema.notes or "Registered " ~ (schema.created_at|fmt_date) }} · SHA-256 <code class="small">{{ schema.checksum[:12] }}</code></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('schemas.schema_structure', schema_id=schema.id) }}" class="btn btn-sm sg-btn-secondary">Column Matrix</a>
+    <a href="{{ url_for('relationships.relationship_graph', schema_id=schema.id) }}" class="btn btn-sm sg-btn-secondary">ER Graph</a>
+    <a href="{{ url_for('comparisons.compare_schemas', base_id=schema.id) }}" class="btn btn-sm btn-primary">Compare From Here</a>
+    <div class="btn-group">
+      <a href="{{ url_for('schemas.export_schema', schema_id=schema.id, fmt='json') }}" class="btn btn-sm sg-btn-secondary">Export JSON</a>
+      <a href="{{ url_for('schemas.export_schema', schema_id=schema.id, fmt='csv') }}" class="btn btn-sm sg-btn-secondary">Export CSV</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4 tabular-nums">
+  <div class="col-6 col-md-3"><div class="sg-card p-3"><div class="small text-muted">Tables</div><div class="h4 fw-bold mb-0">{{ schema.table_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="sg-card p-3"><div class="small text-muted">Columns</div><div class="h4 fw-bold mb-0">{{ schema.column_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="sg-card p-3"><div class="small text-muted">Constraints</div><div class="h4 fw-bold mb-0">{{ schema.constraint_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="sg-card p-3"><div class="small text-muted">Foreign Keys</div><div class="h4 fw-bold mb-0">{{ schema.relationship_count }}</div></div></div>
+</div>
+
+{% if schema.analysis.hygiene_warnings or schema.warnings %}
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Baseline Hygiene &amp; Parse Diagnostics</h2></div>
+  <div class="sg-card-body">
+    {% for w in schema.analysis.hygiene_warnings %}
+    <div class="d-flex align-items-start gap-2 mb-2">
+      <span class="sg-badge sg-badge-{{ w.severity|lower }}">{{ w.severity }}</span>
+      <span class="small">{{ w.message }}</span>
+    </div>
+    {% endfor %}
+    {% for pw in schema.warnings %}
+    <div class="d-flex align-items-start gap-2 mb-1">
+      <span class="sg-badge sg-badge-medium">PARSE</span>
+      <span class="small">{{ pw }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  {% for tbl in tables %}
+  <div class="col-md-6 col-xl-4">
+    <div class="schema-table-tile h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <a href="{{ url_for('tables.table_details', schema_id=schema.id, table_id=tbl.id) }}" class="fw-bold mono">{{ tbl.table_name }}</a>
+          {% if tbl.has_primary_key %}
+          <span class="sg-badge sg-badge-low">PK: {{ tbl.primary_key_list|join(', ') }}</span>
+          {% else %}
+          <span class="sg-badge sg-badge-high">No PK</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted mb-2 tabular-nums">
+          {{ tbl.column_count }} columns · {{ tbl.foreign_key_count }} foreign keys · {{ tbl.index_count }} indexes
+        </div>
+      </div>
+      <a href="{{ url_for('tables.table_details', schema_id=schema.id, table_id=tbl.id) }}" class="btn btn-sm sg-btn-secondary w-100">Inspect Columns &amp; Constraints</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="sg-card">
+  <div class="sg-card-header">
+    <h2 class="sg-card-title">Raw Source Snapshot ({{ schema.file_name or schema.source_format }})</h2>
+    <button type="button" class="btn btn-sm sg-btn-secondary" data-copy-target="rawSchemaSourceCode">Copy Source</button>
+  </div>
+  <div class="sg-card-body p-0">
+    <pre id="rawSchemaSourceCode" class="sg-code-block" style="border-radius: 0 0 9px 9px; max-height: 360px;">{{ schema.raw_content }}</pre>
+  </div>
+</div>
+{% endblock %}

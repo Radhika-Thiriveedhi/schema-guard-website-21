@@ -1,0 +1,12 @@
+table_name,column_name,data_type,is_nullable,is_primary_key,is_unique,default_value,references_table,references_column,constraint_name
+organizations,org_id,INTEGER,false,true,true,,,
+organizations,org_name,VARCHAR(120),false,false,true,,,
+organizations,plan_tier,VARCHAR(30),false,false,false,'starter',,,
+users,user_id,INTEGER,false,true,true,,,
+users,org_id,INTEGER,false,false,false,,organizations,org_id,fk_users_org
+users,email,VARCHAR(180),false,false,true,,,
+users,role,VARCHAR(40),false,false,false,'member',,,
+api_keys,key_id,INTEGER,false,true,true,,,
+api_keys,user_id,INTEGER,false,false,false,,users,user_id,fk_apikeys_user
+api_keys,key_prefix,VARCHAR(16),false,false,true,,,
+api_keys,revoked,BOOLEAN,false,false,false,false,,,

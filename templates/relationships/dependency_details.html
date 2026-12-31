@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Dependency Details · SchemaGuard{% endblock %}
+{% block breadcrumb %}Relationships / Dependency &amp; Blast Radius{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Table Dependencies &amp; Blast Radius</h1>
+    <p class="page-subtitle">Topological DDL execution order and downstream tables impacted by parent modifications.</p>
+  </div>
+</div>
+
+<div class="sg-subnav">
+  <a href="{{ url_for('relationships.relationships_index', schema_id=selected_schema_id) }}">Relationship Inventory</a>
+  <a href="{{ url_for('relationships.relationship_graph', schema_id=selected_schema_id) }}">ER &amp; Impact Graph</a>
+  <a href="{{ url_for('relationships.dependency_details', schema_id=selected_schema_id) }}" class="active">Dependency &amp; Blast Radius</a>
+</div>
+
+{% if context %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="sg-card h-100"><div class="sg-card-body">
+      <div class="small fw-semibold text-uppercase text-muted mb-2">Safe Creation Order (Parents First)</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for tbl in context.dependency_graph.creation_order %}
+        <span class="sg-badge sg-badge-low mono">{{ loop.index }}. {{ tbl }}</span>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="sg-card h-100"><div class="sg-card-body">
+      <div class="small fw-semibold text-uppercase text-muted mb-2">Safe Drop Order (Children First)</div>
+      <div class="d-flex flex-wrap gap-1">
+        {% for tbl in context.dependency_graph.drop_order %}
+        <span class="sg-badge sg-badge-medium mono">{{ loop.index }}. {{ tbl }}</span>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Per-Table Dependency Matrix</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table</th><th>Depends On (Parents)</th><th>Direct Dependents</th><th>Transitive Blast Radius</th><th>Fan-In / Fan-Out</th></tr></thead>
+      <tbody>
+        {% for m in context.dependency_graph.table_metrics %}
+        <tr>
+          <td class="mono fw-semibold">{{ m.table_name }}</td>
+          <td class="mono small">{{ m.depends_on|join(', ') or '—' }}</td>
+          <td class="mono small">{{ m.direct_dependents|join(', ') or '—' }}</td>
+          <td class="mono small">{{ m.transitive_dependents|join(', ') or '—' }}</td>
+          <td class="tabular-nums small">{{ m.fan_in }} in / {{ m.fan_out }} out</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

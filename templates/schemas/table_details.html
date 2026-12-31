@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ table.table_name }} · SchemaGuard{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('schemas.schema_details', schema_id=table.schema_id) }}">{{ table.version_label }}</a> / {{ table.table_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title mono">{{ table.table_name }}</h1>
+    <p class="page-subtitle">{{ table.project_name }} · Version {{ table.version_label }} ({{ table.dialect|upper }})</p>
+  </div>
+  <a href="{{ url_for('schemas.schema_details', schema_id=table.schema_id) }}" class="btn btn-sm sg-btn-secondary">Back to Schema</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Columns ({{ columns|length }})</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Column Name</th>
+          <th>Data Type</th>
+          <th>Nullability</th>
+          <th>Key / Uniqueness</th>
+          <th>Default</th>
+          <th>Check</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for col in columns %}
+        <tr>
+          <td class="tabular-nums text-muted">{{ col.ordinal_position }}</td>
+          <td class="mono fw-semibold">{{ col.column_name }}</td>
+          <td class="mono">{{ col.raw_type }}</td>
+          <td>{{ 'NULL' if col.is_nullable else 'NOT NULL' }}</td>
+          <td>
+            {% if col.is_primary_key %}<span class="sg-badge sg-badge-low">PRIMARY KEY</span>{% endif %}
+            {% if col.is_unique and not col.is_primary_key %}<span class="sg-badge sg-badge-neutral">UNIQUE</span>{% endif %}
+          </td>
+          <td class="mono small">{{ col.default_value or '—' }}</td>
+          <td class="mono small">{{ col.check_expression or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Constraints &amp; Indexes</h2></div>
+      <div class="sg-card-body">
+        {% for c in constraints %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div>
+            <span class="sg-badge sg-badge-neutral me-1">{{ c.constraint_type }}</span>
+            <strong class="mono">{{ c.constraint_name }}</strong>
+          </div>
+          <span class="mono text-muted">{{ c.columns|join(', ') }}</span>
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">No constraints declared.</p>
+        {% endfor %}
+        {% if indexes %}
+        <div class="mt-3 fw-semibold small text-uppercase text-muted">Indexes</div>
+        {% for idx in indexes %}
+        <div class="small mono py-1">{{ idx.name }} ({{ idx.columns|join(', ') }}) {% if idx.is_unique %}[UNIQUE]{% endif %}</div>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sg-card h-100">
+      <div class="sg-card-header"><h2 class="sg-card-title">Relationships &amp; Version History</h2></div>
+      <div class="sg-card-body small">
+        <div class="fw-semibold text-uppercase text-muted mb-1">Outbound Foreign Keys</div>
+        {% for r in outbound_relationships %}
+        <div class="py-1 mono">{{ r.source_columns|join(', ') }} → {{ r.target_table }}({{ r.target_columns|join(', ') }}) [{{ r.on_delete_action }}]</div>
+        {% else %}<div class="text-muted mb-2">None</div>{% endfor %}
+
+        <div class="fw-semibold text-uppercase text-muted mt-3 mb-1">Inbound References (Dependent Tables)</div>
+        {% for r in inbound_relationships %}
+        <div class="py-1 mono">{{ r.source_table }}({{ r.source_columns|join(', ') }}) → {{ r.target_columns|join(', ') }}</div>
+        {% else %}<div class="text-muted mb-2">No child tables reference {{ table.table_name }}</div>{% endfor %}
+
+        <div class="fw-semibold text-uppercase text-muted mt-3 mb-1">Evolution Across Project Versions</div>
+        {% for vh in version_history %}
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <a href="{{ url_for('tables.table_details', table_id=vh.id) }}" class="mono fw-semibold">{{ vh.version_label }}</a>
+          <span class="text-muted">{{ vh.column_count }} cols · {{ vh.foreign_key_count }} FKs</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

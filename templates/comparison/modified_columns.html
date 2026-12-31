@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Modified Columns · {{ comparison.comparison_title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/comparison.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}">{{ comparison.comparison_title }}</a> / Modified Columns{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Modified Columns ({{ diff.modified_columns|length }})</h1>
+    <p class="page-subtitle">{{ comparison.base_version }} → {{ comparison.target_version }}</p>
+  </div>
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Summary</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table.Column</th><th>Type Transition</th><th>Status</th><th>Severity</th><th>Impact</th></tr></thead>
+      <tbody>
+        {% for mc in diff.modified_columns %}
+        <tr>
+          <td class="mono fw-semibold">{{ mc.table_name }}.{{ mc.column_name }}</td>
+          <td>
+            <span class="diff-before">{{ mc.old_type }}</span> → <span class="diff-after">{{ mc.new_type }}</span>
+          </td>
+          <td><span class="sg-badge sg-badge-neutral">{{ mc.type_status }}</span></td>
+          <td><span class="sg-badge sg-badge-{{ mc.severity|lower }}">{{ mc.severity }}</span></td>
+          <td class="small">{{ mc.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No column types or attributes were modified.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

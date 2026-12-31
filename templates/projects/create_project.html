@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Create Project · SchemaGuard{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('projects.list_projects') }}">Projects</a> / Create{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Create Database Project</h1>
+    <p class="page-subtitle">Define the target SQL engine and team ownership for schema version tracking.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="sg-card">
+      <div class="sg-card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label for="projectName" class="form-label fw-semibold small">Project Name</label>
+            <input type="text" id="projectName" name="name" class="form-control" required placeholder="e.g., Payments Ledger Service">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="defaultDialect" class="form-label fw-semibold small">Primary SQL Dialect</label>
+              <select id="defaultDialect" name="default_dialect" class="form-select">
+                {% for d in dialects %}
+                <option value="{{ d }}">{{ dialect_labels.get(d, d|upper) }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="environment" class="form-label fw-semibold small">Target Environment</label>
+              <select id="environment" name="environment" class="form-select">
+                <option value="production" selected>Production</option>
+                <option value="staging">Staging</option>
+                <option value="development">Development</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="ownerTeam" class="form-label fw-semibold small">Owning Team</label>
+            <input type="text" id="ownerTeam" name="owner_team" class="form-control" value="Platform Data Engineering">
+          </div>
+          <div class="mb-4">
+            <label for="description" class="form-label fw-semibold small">Description</label>
+            <textarea id="description" name="description" rows="3" class="form-control" placeholder="Purpose of this database and critical downstream consumers..."></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Create Project</button>
+            <a href="{{ url_for('projects.list_projects') }}" class="btn sg-btn-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

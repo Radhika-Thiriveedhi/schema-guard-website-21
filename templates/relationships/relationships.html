@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Relationships · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/relationships.css') }}">{% endblock %}
+{% block breadcrumb %}Relationships / Foreign Keys{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Foreign Key Relationships &amp; Integrity</h1>
+    <p class="page-subtitle">Inspect table edges, cascade actions, isolated tables, and orphaned references.</p>
+  </div>
+  {% if selected_schema_id %}
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('relationships.relationship_graph', schema_id=selected_schema_id) }}" class="btn btn-sm btn-primary">Interactive ER Graph</a>
+    <a href="{{ url_for('relationships.dependency_details', schema_id=selected_schema_id) }}" class="btn btn-sm sg-btn-secondary">Dependency Order</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sg-subnav">
+  <a href="{{ url_for('relationships.relationships_index', schema_id=selected_schema_id) }}" class="active">Relationship Inventory</a>
+  <a href="{{ url_for('relationships.relationship_graph', schema_id=selected_schema_id) }}">ER &amp; Impact Graph</a>
+  <a href="{{ url_for('relationships.dependency_details', schema_id=selected_schema_id) }}">Dependency &amp; Blast Radius</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-body py-2 px-3">
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <select name="schema_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for s in schemas %}
+          <option value="{{ s.id }}" {% if s.id == selected_schema_id %}selected{% endif %}>{{ s.project_name }} · {{ s.version_label }} ({{ s.relationship_count }} FKs)</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if context %}
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Foreign Key Edges ({{ context.relationship_analysis.total_relationships }})</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Constraint</th><th>Source Table (Columns)</th><th>Target Table (Columns)</th><th>Cardinality</th><th>ON DELETE</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for rel in context.relationship_analysis.relationships %}
+        <tr>
+          <td class="mono small fw-semibold">{{ rel.constraint_name }}</td>
+          <td class="mono">{{ rel.source_table }}({{ rel.source_columns|join(', ') }})</td>
+          <td class="mono">{{ rel.target_table }}({{ rel.target_columns|join(', ') }})</td>
+          <td><span class="sg-badge sg-badge-neutral">{{ rel.cardinality }}</span></td>
+          <td class="mono small">{{ rel.on_delete }}</td>
+          <td>
+            {% if rel.is_orphaned %}
+            <span class="sg-badge sg-badge-critical">ORPHANED TARGET</span>
+            {% else %}
+            <span class="sg-badge sg-badge-low">VALID</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No foreign key relationships defined in this schema version.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if context.relationship_analysis.isolated_tables %}
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Unconnected / Isolated Tables</h2></div>
+  <div class="sg-card-body">
+    <p class="small text-muted mb-2">These tables currently have no inbound or outbound foreign key constraints:</p>
+    <div class="d-flex flex-wrap gap-2">
+      {% for t in context.relationship_analysis.isolated_tables %}
+      <span class="sg-badge sg-badge-medium mono">{{ t }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

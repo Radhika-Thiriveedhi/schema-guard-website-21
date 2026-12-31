@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Data Loss Risks · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}">Risk Analysis</a> / Data Loss Risks{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Data Loss &amp; Truncation Risks ({{ risk.data_loss_risks|length }})</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title }}</p>
+  </div>
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Risk Overview</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Severity</th><th>Risk Type</th><th>Target</th><th>Explanation</th><th>DDL Recoverable</th></tr></thead>
+      <tbody>
+        {% for d in risk.data_loss_risks %}
+        <tr>
+          <td><span class="sg-badge sg-badge-{{ d.severity|lower }}">{{ d.severity }}</span></td>
+          <td><span class="sg-badge sg-badge-dark">{{ d.risk_type }}</span></td>
+          <td class="mono fw-semibold">{{ d.table_name }}.{{ d.element_name }}</td>
+          <td><div class="fw-semibold small">{{ d.title }}</div><div class="small text-muted">{{ d.explanation }}</div></td>
+          <td><span class="sg-badge sg-badge-critical">Backup Required</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No destructive data-loss operations detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

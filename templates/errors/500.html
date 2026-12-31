@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Server Error · SchemaGuard{% endblock %}
+{% block content %}
+<div class="sg-empty-state my-5">
+  <span class="sg-badge sg-badge-critical mb-2">500 · Analysis Error</span>
+  <h1 class="h4 fw-bold">An unexpected error occurred while processing the request.</h1>
+  <p class="small text-muted mb-3">No uploaded SQL was executed against the application database.</p>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-primary btn-sm">Return to Dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+/* Schema upload dropzone & structure views */
+.upload-dropzone {
+  border: 2px dashed var(--sg-border-strong);
+  border-radius: 10px;
+  background-color: var(--sg-surface-subtle);
+  padding: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.drag-over {
+  border-color: var(--sg-primary);
+  background-color: var(--sg-primary-tint);
+}
+
+.schema-table-tile {
+  background-color: var(--sg-surface);
+  border: 1px solid var(--sg-border);
+  border-radius: 9px;
+  padding: 0.95rem 1.05rem;
+}
+
+.schema-table-tile:hover {
+  border-color: var(--sg-primary);
+}

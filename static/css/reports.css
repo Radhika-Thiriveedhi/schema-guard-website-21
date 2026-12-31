@@ -1,0 +1,24 @@
+/* Print-friendly audit report styling */
+.report-sheet {
+  background-color: #ffffff;
+  border: 1px solid var(--sg-border);
+  border-radius: 10px;
+  padding: 2rem;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+@media print {
+  .sg-sidebar,
+  .sg-topbar,
+  .no-print {
+    display: none !important;
+  }
+  .sg-content {
+    padding: 0 !important;
+  }
+  .report-sheet {
+    border: none;
+    padding: 0;
+  }
+}

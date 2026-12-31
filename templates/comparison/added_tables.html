@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Added Tables · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}">{{ comparison.comparison_title }}</a> / Added Tables{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Added Tables ({{ diff.added_tables|length }})</h1>
+    <p class="page-subtitle">{{ comparison.base_version }} → {{ comparison.target_version }}</p>
+  </div>
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Summary</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table Name</th><th>Columns</th><th>Primary Key</th><th>Foreign Keys</th><th>Summary</th></tr></thead>
+      <tbody>
+        {% for t in diff.added_tables %}
+        <tr>
+          <td class="mono fw-semibold">{{ t.table_name }}</td>
+          <td class="tabular-nums">{{ t.column_count }}</td>
+          <td class="mono small">{{ t.primary_key|join(', ') or 'None' }}</td>
+          <td class="tabular-nums">{{ t.foreign_key_count }}</td>
+          <td class="small">{{ t.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No tables were added in this version transition.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

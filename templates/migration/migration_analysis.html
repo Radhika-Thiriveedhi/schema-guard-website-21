@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Migration Analysis · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/migration.css') }}">{% endblock %}
+{% block breadcrumb %}Migration / Execution Plan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Migration Execution Plan (Preview Only)</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title if comparison else "Generate proposed ALTER/CREATE/DROP DDL previews safely." }}</p>
+  </div>
+  {% if comparison %}
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <select id="migrationDialectSwitch" class="form-select form-select-sm" style="width:auto;">
+      {% for d in dialects %}
+      <option value="{{ d }}" {% if preview.dialect == d %}selected{% endif %}>{{ dialect_labels.get(d, d|upper) }}</option>
+      {% endfor %}
+    </select>
+    <form method="POST" class="d-inline">
+      <input type="hidden" name="dialect" value="{{ preview.dialect }}">
+      <button type="submit" class="btn btn-sm btn-primary">Save Migration Snapshot</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if comparison %}
+<div class="sg-subnav">
+  <a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id, dialect=preview.dialect) }}" class="active">Execution Plan ({{ preview.plan.total_steps }})</a>
+  <a href="{{ url_for('migration.migration_preview', comparison_id=comparison.id, dialect=preview.dialect) }}">Side-by-Side Preview</a>
+  <a href="{{ url_for('migration.generated_migration', comparison_id=comparison.id, dialect=preview.dialect) }}">Forward SQL</a>
+  <a href="{{ url_for('migration.rollback_preview', comparison_id=comparison.id, dialect=preview.dialect) }}">Rollback Plan</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Dependency-Ordered DDL Steps</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Phase</th><th>Action</th><th>Table</th><th>Detail</th><th>Risk</th></tr></thead>
+      <tbody>
+        {% for step in preview.plan.steps %}
+        <tr>
+          <td class="small fw-semibold">{{ step.phase }}</td>
+          <td><span class="sg-badge sg-badge-dark">{{ step.action }}</span></td>
+          <td class="mono fw-semibold">{{ step.target }}</td>
+          <td class="mono small">{{ step.detail }}</td>
+          <td><span class="sg-badge sg-badge-{{ step.risk|lower }}">{{ step.risk }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No DDL steps needed.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sg-disclaimer">
+  SchemaGuard generates migration previews for developer review and never applies scripts automatically to any database.
+</div>
+{% else %}
+<div class="sg-empty-state">
+  <h2 class="h6 fw-bold">No comparisons available yet</h2>
+  <a href="{{ url_for('comparisons.compare_schemas') }}" class="btn btn-primary btn-sm mt-2">Compare Two Schemas</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}<script src="{{ url_for('static', filename='js/migration.js') }}"></script>{% endblock %}

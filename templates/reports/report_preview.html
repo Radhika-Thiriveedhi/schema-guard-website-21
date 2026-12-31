@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ report.report_title }} · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('reports.list_reports') }}">Reports</a> / Preview{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title">Audit Report Preview</h1>
+    <p class="page-subtitle mono small">{{ report.file_name }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" onclick="window.print()" class="btn btn-sm sg-btn-secondary">Print Sheet</button>
+    <a href="{{ url_for('reports.download_report', report_id=report.id) }}" class="btn btn-sm btn-primary">Download PDF</a>
+  </div>
+</div>
+
+<div class="report-sheet">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+    <div>
+      <div class="small text-uppercase fw-semibold text-muted">SchemaGuard Pre-Migration Risk Audit</div>
+      <h2 class="h4 fw-bold mb-1">{{ report.report_title }}</h2>
+      <div class="small text-muted">Project: {{ report.project_name }} · Dialect: {{ comparison.dialect|upper }} · Generated {{ report.created_at|fmt_date }}</div>
+    </div>
+    <span class="sg-badge sg-badge-{{ report.risk_level|lower }} fs-6">{{ report.risk_level }} · {{ report.overall_risk_score }}/100</span>
+  </div>
+
+  <div class="row g-3 mb-4 text-center tabular-nums">
+    <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Changes</div><div class="h5 fw-bold mb-0">{{ comparison.total_changes }}</div></div></div>
+    <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Breaking</div><div class="h5 fw-bold mb-0">{{ risk.breaking_changes_count or 0 }}</div></div></div>
+    <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Data Loss</div><div class="h5 fw-bold mb-0">{{ risk.data_loss_risks_count or 0 }}</div></div></div>
+    <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Compatible</div><div class="h5 fw-bold mb-0">{{ 'Yes' if comparison.backward_compatible else 'No' }}</div></div></div>
+  </div>
+
+  <h3 class="h6 fw-bold text-uppercase text-muted mb-2">Detected Schema Changes</h3>
+  <table class="sg-table mb-4">
+    <thead><tr><th>Table</th><th>Element</th><th>Type</th><th>Severity</th><th>Before → After</th></tr></thead>
+    <tbody>
+      {% for ch in changes %}
+      <tr>
+        <td class="mono fw-semibold">{{ ch.table_name }}</td>
+        <td class="mono">{{ ch.element_name }}</td>
+        <td>{{ ch.change_type }}</td>
+        <td><span class="sg-badge sg-badge-{{ ch.severity|lower }}">{{ ch.severity }}</span></td>
+        <td class="mono small">{{ ch.before_value }} → {{ ch.after_value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3 class="h6 fw-bold text-uppercase text-muted mb-2">Recommended Mitigations</h3>
+  <ul class="small mb-4">
+    {% for rec in (risk.recommendations or []) %}
+    <li class="mb-1"><strong>[{{ rec.priority }}] {{ rec.title }}:</strong> {{ rec.recommendation }}</li>
+    {% endfor %}
+  </ul>
+
+  <div class="sg-disclaimer">
+    Illustrative static analysis findings. Actual production impact depends on existing data, application queries, database engine, and migration lock behavior.
+  </div>
+</div>
+{% endblock %}

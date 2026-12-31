@@ -1,0 +1,28 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & IDE
+.env
+.venv/
+venv/
+.vscode/
+.idea/
+*.log
+
+# Runtime generated uploads / temporary files (keep directory markers)
+uploads/*
+!uploads/.gitkeep
+generated_migrations/*
+!generated_migrations/.gitkeep
+generated_reports/*
+!generated_reports/.gitkeep
+
+# Local OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Breaking Changes · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}">Risk Analysis</a> / Breaking Changes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Potentially Breaking Changes ({{ risk.breaking_changes|length }})</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title }}</p>
+  </div>
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Risk Overview</a>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Severity</th><th>Table.Element</th><th>Finding</th><th>Affected App Operations</th></tr></thead>
+      <tbody>
+        {% for b in risk.breaking_changes %}
+        <tr>
+          <td><span class="sg-badge sg-badge-{{ b.severity|lower }}">{{ b.severity }}</span></td>
+          <td class="mono fw-semibold">{{ b.table_name }}.{{ b.element_name }}</td>
+          <td><div class="fw-semibold small">{{ b.title }}</div><div class="small text-muted">{{ b.explanation }}</div></td>
+          <td class="small">{{ b.affected_operations|join(', ') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">No breaking changes detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

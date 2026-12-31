@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Constraint &amp; Index Changes · {{ comparison.comparison_title }}{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}">{{ comparison.comparison_title }}</a> / Constraints{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Constraint &amp; Index Changes</h1>
+    <p class="page-subtitle">{{ comparison.base_version }} → {{ comparison.target_version }}</p>
+  </div>
+  <a href="{{ url_for('comparisons.comparison_results', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Summary</a>
+</div>
+
+<div class="sg-card mb-4">
+  <div class="sg-card-header"><h2 class="sg-card-title">Constraint Modifications ({{ diff.constraint_changes|length }})</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table</th><th>Constraint</th><th>Type</th><th>Action</th><th>Severity</th><th>Impact</th></tr></thead>
+      <tbody>
+        {% for con in diff.constraint_changes %}
+        <tr>
+          <td class="mono fw-semibold">{{ con.table_name }}</td>
+          <td class="mono">{{ con.constraint_name }}</td>
+          <td><span class="sg-badge sg-badge-dark">{{ con.constraint_type }}</span></td>
+          <td><span class="sg-badge sg-badge-neutral">{{ con.change_type }}</span></td>
+          <td><span class="sg-badge sg-badge-{{ con.severity|lower }}">{{ con.severity }}</span></td>
+          <td class="small">{{ con.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No constraint changes detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sg-card">
+  <div class="sg-card-header"><h2 class="sg-card-title">Index Modifications ({{ diff.index_changes|length }})</h2></div>
+  <div class="table-responsive">
+    <table class="sg-table">
+      <thead><tr><th>Table</th><th>Index</th><th>Columns</th><th>Action</th><th>Severity</th><th>Impact</th></tr></thead>
+      <tbody>
+        {% for idx in diff.index_changes %}
+        <tr>
+          <td class="mono fw-semibold">{{ idx.table_name }}</td>
+          <td class="mono">{{ idx.index_name }}</td>
+          <td class="mono small">{{ idx.columns|join(', ') }}</td>
+          <td><span class="sg-badge sg-badge-neutral">{{ idx.change_type }}</span></td>
+          <td><span class="sg-badge sg-badge-{{ idx.severity|lower }}">{{ idx.severity }}</span></td>
+          <td class="small">{{ idx.impact_summary }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No index changes detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

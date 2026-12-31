@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Schema Structure Matrix · {{ schema.version_label }} · SchemaGuard{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('schemas.schema_details', schema_id=schema.id) }}">{{ schema.version_label }}</a> / Structure Matrix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Complete Schema Structure · <span class="mono">{{ schema.version_label }}</span></h1>
+    <p class="page-subtitle">Tabular Pandas column inventory across all {{ schema.table_count }} tables.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('schemas.export_schema', schema_id=schema.id, fmt='csv') }}" class="btn btn-sm sg-btn-secondary">Download CSV</a>
+    <a href="{{ url_for('schemas.schema_details', schema_id=schema.id) }}" class="btn btn-sm sg-btn-secondary">Back to Overview</a>
+  </div>
+</div>
+
+<div class="sg-card mb-3">
+  <div class="sg-card-body py-2 px-3">
+    <input type="text" id="structureFilterInput" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Quick filter by table name, column name, or SQL type (e.g., customer_id, DECIMAL)...">
+  </div>
+</div>
+
+<div class="sg-card">
+  <div class="table-responsive">
+    <table class="sg-table" id="structureMatrixTable">
+      <thead>
+        <tr>
+          <th>Table</th>
+          <th>#</th>
+          <th>Column</th>
+          <th>Raw Type</th>
+          <th>Family</th>
+          <th>Nullability</th>
+          <th>Keys / Flags</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="mono fw-semibold">
+            {% if table_id_map.get(row.table_name) %}
+            <a href="{{ url_for('tables.table_details', table_id=table_id_map[row.table_name]) }}">{{ row.table_name }}</a>
+            {% else %}{{ row.table_name }}{% endif %}
+          </td>
+          <td class="tabular-nums text-muted small">{{ row.ordinal }}</td>
+          <td class="mono fw-semibold">{{ row.column_name }}</td>
+          <td class="mono small">{{ row.raw_type }}</td>
+          <td><span class="sg-badge sg-badge-neutral">{{ row.base_type }}</span></td>
+          <td>
+            <span class="sg-badge {{ 'sg-badge-dark' if row.nullable == 'NOT NULL' else 'sg-badge-neutral' }}">{{ row.nullable }}</span>
+          </td>
+          <td>
+            {% if row.is_primary_key %}<span class="sg-badge sg-badge-low">PK</span>{% endif %}
+            {% if row.is_foreign_key %}<span class="sg-badge sg-badge-medium">FK</span>{% endif %}
+            {% if row.is_unique and not row.is_primary_key %}<span class="sg-badge sg-badge-neutral">UNIQUE</span>{% endif %}
+          </td>
+          <td class="mono small text-muted">{{ row.default_value }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No columns found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/schemas.js') }}"></script>
+{% endblock %}

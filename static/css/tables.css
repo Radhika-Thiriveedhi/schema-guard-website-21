@@ -1,0 +1,32 @@
+/* Shared engineering table styling */
+.sg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.sg-table thead th {
+  background-color: var(--sg-surface-muted);
+  color: var(--sg-ink-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.68rem 0.9rem;
+  border-bottom: 1px solid var(--sg-border);
+  white-space: nowrap;
+}
+
+.sg-table tbody td {
+  padding: 0.72rem 0.9rem;
+  border-bottom: 1px solid var(--sg-border);
+  vertical-align: middle;
+}
+
+.sg-table tbody tr:hover {
+  background-color: var(--sg-surface-subtle);
+}
+
+.sg-table tbody tr:last-child td {
+  border-bottom: none;
+}

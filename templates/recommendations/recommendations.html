@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Recommendations · SchemaGuard{% endblock %}
+{% block breadcrumb %}Safety / Recommendations{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Safer Migration Recommendations</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title if comparison else "Actionable zero-downtime patterns and mitigation steps." }}</p>
+  </div>
+  {% if comparison %}
+  <a href="{{ url_for('risk.risk_analysis', comparison_id=comparison.id) }}" class="btn btn-sm sg-btn-secondary">Back to Risk Overview</a>
+  {% endif %}
+</div>
+
+{% if comparison and risk %}
+<div class="row g-3">
+  {% for rec in risk.recommendations %}
+  <div class="col-md-6">
+    <div class="sg-card h-100">
+      <div class="sg-card-header">
+        <span class="sg-badge sg-badge-{{ rec.priority|lower }}">{{ rec.priority }}</span>
+        <span class="sg-badge sg-badge-neutral">{{ rec.pattern }}</span>
+      </div>
+      <div class="sg-card-body">
+        <h2 class="h6 fw-bold mb-2">{{ rec.title }}</h2>
+        <p class="small text-muted mb-2">Target: <code class="mono">{{ rec.table_name }}</code> · Category: {{ rec.category }}</p>
+        <p class="small mb-0">{{ rec.recommendation }}</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="sg-empty-state">
+  <h2 class="h6 fw-bold">No comparison selected</h2>
+  <a href="{{ url_for('comparisons.compare_schemas') }}" class="btn btn-primary btn-sm mt-2">Compare Schemas</a>
+</div>
+{% endif %}
+{% endblock %}

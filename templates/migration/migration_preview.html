@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Migration &amp; Rollback Preview · SchemaGuard{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/migration.css') }}">{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id) }}">Migration</a> / Side-by-Side Preview{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Forward vs. Rollback SQL Preview</h1>
+    <p class="page-subtitle">{{ comparison.comparison_title }} · {{ preview.dialect|upper }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('migration.download_migration', comparison_id=comparison.id, kind='forward', dialect=preview.dialect) }}" class="btn btn-sm btn-primary">Download Forward .SQL</a>
+    <a href="{{ url_for('migration.download_migration', comparison_id=comparison.id, kind='rollback', dialect=preview.dialect) }}" class="btn btn-sm sg-btn-secondary">Download Rollback .SQL</a>
+    <a href="{{ url_for('migration.download_migration', comparison_id=comparison.id, kind='runbook', dialect=preview.dialect) }}" class="btn btn-sm sg-btn-secondary">Runbook .MD</a>
+  </div>
+</div>
+
+<div class="sg-subnav">
+  <a href="{{ url_for('migration.migration_analysis', comparison_id=comparison.id, dialect=preview.dialect) }}">Execution Plan</a>
+  <a href="{{ url_for('migration.migration_preview', comparison_id=comparison.id, dialect=preview.dialect) }}" class="active">Side-by-Side Preview</a>
+  <a href="{{ url_for('migration.generated_migration', comparison_id=comparison.id, dialect=preview.dialect) }}">Forward SQL</a>
+  <a href="{{ url_for('migration.rollback_preview', comparison_id=comparison.id, dialect=preview.dialect) }}">Rollback Plan</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="sql-pane-header">
+      <span class="mono fw-semibold">forward_migration.sql ({{ preview.dialect|upper }})</span>
+      <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-copy-target="previewForwardSql">Copy</button>
+    </div>
+    <pre id="previewForwardSql" class="sg-code-block">{{ preview.forward_sql }}</pre>
+  </div>
+  <div class="col-lg-6">
+    <div class="sql-pane-header">
+      <span class="mono fw-semibold">rollback_migration.sql ({{ preview.rollback_analysis.feasibility }})</span>
+      <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-copy-target="previewRollbackSql">Copy</button>
+    </div>
+    <pre id="previewRollbackSql" class="sg-code-block">{{ preview.rollback_sql }}</pre>
+  </div>
+</div>
+{% endblock %}
